@@ -15,12 +15,11 @@ and testing, or **included by a higher-level system bringup**.
 
 ```
 
-.
 └── src
-├── dwm1001_msg
-├── ekf_configuration
-├── localization_adapter
-└── mivia_rover_localization_bringup
+├────  dwm1001_msg
+├────  ekf_configuration
+├────  localization_adapter
+└────  mivia_rover_localization_bringup
 
 ````
 
