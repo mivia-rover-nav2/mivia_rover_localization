@@ -181,13 +181,17 @@ class PoseAdapterNode(Node):
 def main(args=None) -> None:
     rclpy.init(args=args)
     node = PoseAdapterNode()
+
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
-    finally:
-        node.destroy_node()
+
+    node.destroy_node()
+
+    if rclpy.ok():
         rclpy.shutdown()
+
 
 
 
