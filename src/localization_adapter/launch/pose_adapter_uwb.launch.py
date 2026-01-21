@@ -52,13 +52,13 @@ def generate_launch_description():
         DeclareLaunchArgument("base_frame", default_value="base_link"),
         DeclareLaunchArgument("tag_frame", default_value="uwb_tag"),
 
-        DeclareLaunchArgument("tag_offset_x", default_value="0.2"),
+        DeclareLaunchArgument("tag_offset_x", default_value="0.12"),
         DeclareLaunchArgument("tag_offset_y", default_value="0.0"),
         DeclareLaunchArgument("tag_offset_z", default_value="0.05"),
 
         DeclareLaunchArgument("quality_is_percentage", default_value="true"),
-        DeclareLaunchArgument("sigma_xy_min", default_value="0.05"),
-        DeclareLaunchArgument("sigma_xy_max", default_value="0.50"),
+        DeclareLaunchArgument("sigma_xy_min", default_value="0.20"),
+        DeclareLaunchArgument("sigma_xy_max", default_value="1.00"),
         DeclareLaunchArgument("sigma_z_scale", default_value="2.0"),
         DeclareLaunchArgument(
             "quality_mapping",
