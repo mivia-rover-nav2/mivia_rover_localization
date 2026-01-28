@@ -37,8 +37,8 @@ class PoseAdapterNode(Node):
         # --------------------
         # Parameters
         # --------------------
-        self.declare_parameter("input_point_topic", "/dwm_les_publisher/tag/position")
-        self.declare_parameter("input_quality_topic", "/dwm_les_publisher/tag/quality")
+        self.declare_parameter("input_point_topic", "/dwm1001_les_mode/tag/position")
+        self.declare_parameter("input_quality_topic", "/dwm1001_les_mode/tag/quality")
 
         self.declare_parameter("global_frame", "map")
         self.declare_parameter("base_frame", "base_link")

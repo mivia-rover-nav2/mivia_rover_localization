@@ -39,12 +39,12 @@ def generate_launch_description():
 
         DeclareLaunchArgument(
             "input_point_topic",
-            default_value="/dwm_les_publisher/tag/position",
+            default_value="/dwm1001_les_mode/tag/position",
             description="Input UWB tag position topic (PointStamped).",
         ),
         DeclareLaunchArgument(
             "input_quality_topic",
-            default_value="/dwm_les_publisher/tag/quality",
+            default_value="/dwm1001_les_mode/tag/quality",
             description="Input UWB quality topic (Float64Stamped).",
         ),
 
