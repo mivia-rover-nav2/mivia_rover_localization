@@ -7,7 +7,6 @@ import rclpy
 from rclpy.node import Node
 
 from geometry_msgs.msg import PoseWithCovarianceStamped, TransformStamped, PointStamped
-from tf2_ros import StaticTransformBroadcaster
 from message_filters import Subscriber, ApproximateTimeSynchronizer
 
 from dwm1001_msg.msg import Float64Stamped
@@ -42,12 +41,6 @@ class PoseAdapterNode(Node):
 
         self.declare_parameter("global_frame", "map")
         self.declare_parameter("base_frame", "base_link")
-        self.declare_parameter("tag_frame", "uwb_tag")
-
-        # Tag offset in base frame
-        self.declare_parameter("tag_offset_x", 0.0)
-        self.declare_parameter("tag_offset_y", 0.0)
-        self.declare_parameter("tag_offset_z", 0.0)
 
         # Quality -> sigma (meters)
         self.declare_parameter("quality_is_percentage", True)
@@ -64,13 +57,6 @@ class PoseAdapterNode(Node):
         # --------------------
         self.global_frame = str(self.get_parameter("global_frame").value)
         self.base_frame = str(self.get_parameter("base_frame").value)
-        self.tag_frame = str(self.get_parameter("tag_frame").value)
-
-        self.tag_offset = (
-            float(self.get_parameter("tag_offset_x").value),
-            float(self.get_parameter("tag_offset_y").value),
-            float(self.get_parameter("tag_offset_z").value),
-        )
 
         self.quality_is_percentage = bool(self.get_parameter("quality_is_percentage").value)
         self.sigma_xy_min = float(self.get_parameter("sigma_xy_min").value)
@@ -86,12 +72,6 @@ class PoseAdapterNode(Node):
             str(self.get_parameter("pose_topic").value),
             10
         )
-
-        # --------------------
-        # Static TF base_link -> uwb_tag
-        # --------------------
-        self.static_tf_broadcaster = StaticTransformBroadcaster(self)
-        self._publish_static_tag_tf()
 
         # --------------------
         # Sync UWB position + quality
@@ -117,18 +97,6 @@ class PoseAdapterNode(Node):
         self.get_logger().info(f"  out pose:   {self.get_parameter('pose_topic').value}")
         self.get_logger().info(f"  global frame: {self.global_frame}")
         self.get_logger().info(f"  base frame:   {self.base_frame}")
-        self.get_logger().info(f"  tag frame:    {self.tag_frame}")
-
-    def _publish_static_tag_tf(self) -> None:
-        t = TransformStamped()
-        t.header.stamp = self.get_clock().now().to_msg()
-        t.header.frame_id = self.base_frame
-        t.child_frame_id = self.tag_frame
-        t.transform.translation.x = self.tag_offset[0]
-        t.transform.translation.y = self.tag_offset[1]
-        t.transform.translation.z = self.tag_offset[2]
-        t.transform.rotation.w = 1.0
-        self.static_tf_broadcaster.sendTransform(t)
 
 
     def _quality_to_sigma_xy(self, q_raw: float) -> float:

@@ -35,11 +35,6 @@ def generate_launch_description():
 
     global_frame = LaunchConfiguration("global_frame")
     base_frame = LaunchConfiguration("base_frame")
-    tag_frame = LaunchConfiguration("tag_frame")
-
-    tag_offset_x = LaunchConfiguration("tag_offset_x")
-    tag_offset_y = LaunchConfiguration("tag_offset_y")
-    tag_offset_z = LaunchConfiguration("tag_offset_z")
 
     quality_is_percentage = LaunchConfiguration("quality_is_percentage")
     sigma_xy_min = LaunchConfiguration("sigma_xy_min")
@@ -92,12 +87,7 @@ def generate_launch_description():
 
         DeclareLaunchArgument("global_frame", default_value=TextSubstitution(text="map")),
         DeclareLaunchArgument("base_frame", default_value=TextSubstitution(text="base_link")),
-        DeclareLaunchArgument("tag_frame", default_value=TextSubstitution(text="uwb_tag")),
-
-        DeclareLaunchArgument("tag_offset_x", default_value=TextSubstitution(text="0.2")),
-        DeclareLaunchArgument("tag_offset_y", default_value=TextSubstitution(text="0.0")),
-        DeclareLaunchArgument("tag_offset_z", default_value=TextSubstitution(text="0.05")),
-
+        
         DeclareLaunchArgument("quality_is_percentage", default_value=TextSubstitution(text="true")),
         DeclareLaunchArgument("sigma_xy_min", default_value=TextSubstitution(text="0.05")),
         DeclareLaunchArgument("sigma_xy_max", default_value=TextSubstitution(text="0.50")),
@@ -141,11 +131,6 @@ def generate_launch_description():
 
                 "global_frame": global_frame,
                 "base_frame": base_frame,
-                "tag_frame": tag_frame,
-
-                "tag_offset_x": tag_offset_x,
-                "tag_offset_y": tag_offset_y,
-                "tag_offset_z": tag_offset_z,
 
                 "quality_is_percentage": quality_is_percentage,
                 "sigma_xy_min": sigma_xy_min,
