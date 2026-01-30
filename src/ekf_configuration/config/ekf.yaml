@@ -3,7 +3,7 @@ ekf_filter_node:
     # The frequency, in Hz, at which the filter will output a position estimate. Note that the filter will not begin
     # computation until it receives at least one message from one of the inputs. It will then run continuously at the
     # frequency specified here, regardless of whether it receives more measurements. Defaults to 30 if unspecified.   
-    frequency: 30.0
+    frequency: 100.0
 
 
     # The period, in seconds, after which we consider a sensor to have timed out. In this event, we carry out a predict
@@ -96,7 +96,7 @@ ekf_filter_node:
 
     odom0_config: [
       false,  false,  false,   # x, y, z
-      false, false, true,    # roll, pitch, yaw
+      false, false, false,    # roll, pitch, yaw
       true,  true,  false,   # vx, vy, vz
       false, false, true,    # vroll, vpitch, vyaw
       false, false, false    # ax, ay, az
@@ -151,7 +151,7 @@ ekf_filter_node:
     imu0: /zed/zed_node/imu/data
     imu0_config: [
       false,  false,  false,   # x, y, z
-      true,  true,  false,    # roll, pitch, yaw
+      false,  false,  false,    # roll, pitch, yaw
       false, false, false,   # vx, vy, vz
       false,  false,  true,    # vroll, vpitch, vyaw
       false, false, false    # ax, ay, az
