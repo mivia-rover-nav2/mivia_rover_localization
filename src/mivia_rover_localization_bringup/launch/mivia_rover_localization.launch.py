@@ -51,7 +51,7 @@ def generate_launch_description():
     ekf_launch_path = os.path.join(ekf_pkg_share, "launch", "ekf_configuration.launch.py")
 
     adapter_pkg_share = get_package_share_directory("localization_adapter")
-    adapter_launch_path = os.path.join(adapter_pkg_share, "launch", "pose_adapter_uwb.launch.py")
+    adapter_launch_path = os.path.join(adapter_pkg_share, "launch", "uwb_pose_adapter.launch.py")
 
     # --------------------
     # Declarations
