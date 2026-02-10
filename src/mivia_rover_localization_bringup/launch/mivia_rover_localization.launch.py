@@ -7,6 +7,7 @@ Top-level bringup for Mivia Rover localization stack.
 Includes:
 - ekf_configuration (robot_localization EKF)
 - localization_adapter (UWB pose adapter)
+- madgwick_configuration (imu_filter_madgwick)
 """
 
 import os
@@ -28,6 +29,7 @@ def generate_launch_description():
 
     enable_ekf = LaunchConfiguration("enable_ekf")
     enable_adapter = LaunchConfiguration("enable_adapter")
+    enable_madgwick = LaunchConfiguration("enable_madgwick")
 
     # Adapter args (pass-through)
     input_point_topic = LaunchConfiguration("input_point_topic")
@@ -44,6 +46,11 @@ def generate_launch_description():
 
     pose_topic = LaunchConfiguration("pose_topic")
 
+    # Magwicks args
+    madgwick_imu_raw_topic = LaunchConfiguration("madgwick_imu_raw_topic")
+    madgwick_mag_topic = LaunchConfiguration("madgwick_mag_topic")
+    madgwick_imu_out_topic = LaunchConfiguration("madgwick_imu_out_topic")
+
     # --------------------
     # Resolve included launch paths
     # --------------------
@@ -52,6 +59,10 @@ def generate_launch_description():
 
     adapter_pkg_share = get_package_share_directory("localization_adapter")
     adapter_launch_path = os.path.join(adapter_pkg_share, "launch", "pose_adapter_uwb.launch.py")
+
+    madgwick_pkg_share = get_package_share_directory("madgwick_configuration")
+    madgwick_launch_path = os.path.join(madgwick_pkg_share, "launch", "madgwick_configuration.launch.py")
+
 
     # --------------------
     # Declarations
@@ -72,6 +83,11 @@ def generate_launch_description():
             "enable_adapter",
             default_value=TextSubstitution(text="true"),
             description="Enable UWB pose adapter.",
+        ),
+        DeclareLaunchArgument(
+            "enable_madgwick",
+            default_value=TextSubstitution(text="true"),
+            description="Enable Madgwick IMU filter (imu_filter_madgwick).",
         ),
 
         DeclareLaunchArgument(
@@ -99,6 +115,23 @@ def generate_launch_description():
         ),
 
         DeclareLaunchArgument("pose_topic", default_value=TextSubstitution(text="/uwb/pose")),
+
+        # Madgwick remaps (parametric)
+        DeclareLaunchArgument(
+            "madgwick_imu_raw_topic",
+            default_value=TextSubstitution(text="/zed/zed_node/imu/data_raw"),
+            description="Input raw IMU topic for Madgwick (sensor_msgs/Imu).",
+        ),
+        DeclareLaunchArgument(
+            "madgwick_mag_topic",
+            default_value=TextSubstitution(text="/zed/zed_node/imu/mag"),
+            description="Input magnetometer topic for Madgwick (sensor_msgs/MagneticField).",
+        ),
+        DeclareLaunchArgument(
+            "madgwick_imu_out_topic",
+            default_value=TextSubstitution(text="/imu/data_madgwick"),
+            description="Output filtered IMU topic from Madgwick (sensor_msgs/Imu).",
+        ),
     ]
 
     # --------------------
@@ -143,8 +176,26 @@ def generate_launch_description():
         ),
     ]
 
+    # --------------------
+    # Include Madgwick launch
+    # --------------------
+    include_madgwick = [
+        LogInfo(msg="[localization_bringup] Including Madgwick IMU filter launch..."),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(madgwick_launch_path),
+            condition=IfCondition(enable_madgwick),
+            launch_arguments={
+                "use_sim_time": use_sim_time,
+                "imu_raw_topic": madgwick_imu_raw_topic,
+                "mag_topic": madgwick_mag_topic,
+                "imu_out_topic": madgwick_imu_out_topic,
+            }.items(),
+        ),
+    ]
+
     return LaunchDescription(
         declare_args +
+        include_madgwick +
         include_ekf +
         include_adapter
     )
