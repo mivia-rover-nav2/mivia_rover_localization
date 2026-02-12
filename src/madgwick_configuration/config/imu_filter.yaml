@@ -4,11 +4,11 @@ imu_filter:
     use_mag: true
     publish_tf: false
     reverse_tf: false
-    fixed_frame: "map"
+    fixed_frame: "earth"
     constant_dt: 0.0
     publish_debug_topics: true
     world_frame: "enu"
-    gain: 0.1
+    gain: 0.0
     zeta: 0.0
     mag_bias_x: 0.0
     mag_bias_y: 0.0
