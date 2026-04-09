@@ -1,5 +1,12 @@
 ekf_filter_node:
   ros__parameters:
+
+    initial_state: [2.0,  4.0,  0.0,   # x, y, z
+                    0.0,  0.0,  0.0,   # roll, pitch, yaw
+                    0.0,  0.0,  0.0,   # vx, vy, vz
+                    0.0,  0.0,  0.0,   # vroll, vpitch, vyaw
+                    0.0,  0.0,  0.0]   # ax, ay, az
+
     # The frequency, in Hz, at which the filter will output a position estimate. Note that the filter will not begin
     # computation until it receives at least one message from one of the inputs. It will then run continuously at the
     # frequency specified here, regardless of whether it receives more measurements. Defaults to 30 if unspecified.   
@@ -148,7 +155,7 @@ ekf_filter_node:
 
     # For usage is imu0: /sensor/imu
 
-    imu0: /zed/zed_node/imu/data
+    imu0: /zed/zed_node/imu/datA
     imu0_config: [
       false,  false,  false,   # x, y, z
       false,  false,  false,    # roll, pitch, yaw
