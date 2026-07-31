@@ -1,7 +1,7 @@
 ekf_filter_node:
   ros__parameters:
 
-    initial_state: [2.0,  4.0,  0.0,   # x, y, z
+    initial_state: [2.0,  5.0,  0.0,   # x, y, z
                     0.0,  0.0,  0.0,   # roll, pitch, yaw
                     0.0,  0.0,  0.0,   # vx, vy, vz
                     0.0,  0.0,  0.0,   # vroll, vpitch, vyaw
