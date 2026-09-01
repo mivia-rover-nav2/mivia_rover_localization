@@ -7,6 +7,15 @@
   <maintainer email="e.amato16@studenti.unisa.it">emilio</maintainer>
   <license>Apache-2.0</license>
 
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>geographic_msgs</exec_depend>
+  <exec_depend>robot_localization</exec_depend>
+  <!-- datum_trigger_node reads rtk_status from Xsens's custom status message -->
+  <exec_depend>xsens_mti_ros2_driver</exec_depend>
+
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_pep257</test_depend>

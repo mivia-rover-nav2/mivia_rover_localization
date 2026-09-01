@@ -1,0 +1,26 @@
+navsat_transform_node:
+  ros__parameters:
+
+    frequency: 30.0
+
+    # Dynamic datum registration: the node stays silent (publishes nothing)
+    # until something calls the /datum service (SetDatum.srv) - that will be
+    # datum_trigger_node, once RTK-fix + active UWB coincide. No static datum
+    # here on purpose.
+    wait_for_datum: true
+
+    # TODO: placeholder. Set to the real magnetic declination for the actual
+    # test location (https://www.ngdc.noaa.gov/geomag/calculators/magcalc.shtml),
+    # in radians. Left at 0 introduces a systematic heading bias otherwise.
+    magnetic_declination_radians: 0.0
+
+    yaw_offset: 0.0
+    zero_altitude: false
+    broadcast_utm_transform: false
+    broadcast_utm_transform_as_parent_frame: false
+    publish_filtered_gps: false
+
+    # Use the Xsens absolute orientation for heading, not the odometry's yaw
+    # (the local EKF's yaw is itself partly derived from the same IMU anyway -
+    # going straight to the IMU is the more direct, standard choice here).
+    use_odometry_yaw: false
