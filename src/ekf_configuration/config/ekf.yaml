@@ -141,8 +141,8 @@ ekf_filter_node:
     # 2) UWB: global position measurements (already define in map frame)
     pose0: /uwb/pose
     pose0_config: [
-      true,  true,  false,  
-      false, false, false,   
+      true,  true,  false,
+      false, false, false,
       false, false, false,
       false, false, false,
       false, false, false
@@ -150,6 +150,31 @@ ekf_filter_node:
     pose0_differential: false
     pose0_relative: false
     pose0_queue_size: 10
+    # Mahalanobis distance threshold: with GPS also feeding an absolute
+    # position (odom1, below), UWB and GPS can disagree (e.g. GPS multipath
+    # near a building). Reject a reading that's wildly inconsistent with the
+    # current state instead of letting the filter jump to it. Starting value,
+    # TODO tune against real field tests.
+    pose0_pose_rejection_threshold: 3.0
+
+    # 2b) GPS, converted to cartesian odometry by navsat_transform_node.
+    # Only x,y are fused - z (altitude) and orientation from this topic are
+    # not trusted here (orientation is fused separately and more directly
+    # from imu0/imu1 below).
+    odom1: /odometry/gps
+    odom1_config: [
+      true,  true,  false,
+      false, false, false,
+      false, false, false,
+      false, false, false,
+      false, false, false
+    ]
+    odom1_differential: false
+    odom1_relative: false
+    odom1_queue_size: 10
+    # Same rationale as pose0_pose_rejection_threshold above - starting
+    # value, to be tuned on real field tests.
+    odom1_pose_rejection_threshold: 3.0
 
     # 3) IMU: orientation, angular velocity, linear acceleration
 
@@ -167,7 +192,21 @@ ekf_filter_node:
     imu0_queue_size: 50
     imu0_differential: false
     imu0_relative: false
-   
+
+    # 3b) Xsens: absolute yaw (heading). Complementary to the ZED's angular
+    # velocity above, not redundant with it (absolute angle vs. angular rate).
+    imu1: /imu/data
+    imu1_config: [
+      false,  false,  false,
+      false,  false,  true,
+      false, false, false,
+      false,  false,  false,
+      false, false, false
+    ]
+    imu1_queue_size: 50
+    imu1_differential: false
+    imu1_relative: false
+
 
     # [ADVANCED] Some IMUs automatically remove acceleration due to gravity, and others don't. If yours doesn't, please set
     # the parameter "imu0_remove_gravitational_acceleration" to true, and *make sure* your data conforms to REP-103, specifically, that the data is in ENU frame.
