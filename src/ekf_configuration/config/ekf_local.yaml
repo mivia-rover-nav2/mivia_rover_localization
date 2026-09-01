@@ -1,0 +1,77 @@
+ekf_filter_node_local:
+  ros__parameters:
+
+    # Local EKF: continuous, world_frame=odom, NO absolute sources (no UWB, no GPS).
+    # Purpose: give navsat_transform_node a clean odom-frame reference (better
+    # heading than wheel odometry alone, thanks to IMU fusion), and nothing else.
+    #
+    # publish_tf is deliberately false: the diff_drive_controller already
+    # publishes odom->base_footprint (enable_odom_tf: true, mivia_rover_controllers.yaml),
+    # using real measured wheel velocities. This node must not compete with it
+    # on the same transform - it only produces the /odometry/filtered_local topic.
+
+    initial_state: [0.0,  0.0,  0.0,   # x, y, z
+                    0.0,  0.0,  0.0,   # roll, pitch, yaw
+                    0.0,  0.0,  0.0,   # vx, vy, vz
+                    0.0,  0.0,  0.0,   # vroll, vpitch, vyaw
+                    0.0,  0.0,  0.0]   # ax, ay, az
+
+    frequency: 100.0
+    sensor_timeout: 0.2
+    two_d_mode: true
+
+    transform_time_offset: 0.0
+    transform_timeout: 0.0
+    print_diagnostics: true
+    debug: false
+    permit_corrected_publication: false
+    publish_acceleration: false
+
+    # No tf broadcast - see note above.
+    publish_tf: false
+
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: odom
+
+    # 1) Wheel odometry (same topic as the global EKF)
+    odom0: /mivia_rover_base_controller/odom
+    odom0_config: [
+      false,  false,  false,
+      false, false, false,
+      true,  true,  false,
+      false, false, true,
+      false, false, false
+    ]
+    odom0_queue_size: 10
+    odom0_differential: false
+    odom0_relative: false
+
+    # 2) ZED IMU: angular velocity only (yaw rate), same as the global EKF today
+    imu0: /zed/zed_node/imu/data
+    imu0_config: [
+      false,  false,  false,
+      false,  false,  false,
+      false, false, false,
+      false,  false,  true,
+      false, false, false
+    ]
+    imu0_queue_size: 50
+    imu0_differential: false
+    imu0_relative: false
+
+    # 3) Xsens IMU: absolute yaw only. Complementary to the ZED's angular
+    # velocity, not redundant with it (absolute angle vs. angular rate).
+    # two_d_mode ignores roll/pitch regardless.
+    imu1: /imu/data
+    imu1_config: [
+      false,  false,  false,
+      false,  false,  true,
+      false, false, false,
+      false,  false,  false,
+      false, false, false
+    ]
+    imu1_queue_size: 50
+    imu1_differential: false
+    imu1_relative: false
