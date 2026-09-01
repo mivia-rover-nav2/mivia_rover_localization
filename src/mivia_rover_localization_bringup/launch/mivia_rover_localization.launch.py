@@ -29,6 +29,13 @@ def generate_launch_description():
     enable_ekf = LaunchConfiguration("enable_ekf")
     enable_adapter = LaunchConfiguration("enable_adapter")
 
+    # Dual-EKF + navsat_transform architecture (local EKF feeds GPS conversion,
+    # which feeds the global EKF alongside UWB): pass-through toggles for
+    # ekf_configuration.launch.py.
+    enable_ekf_local = LaunchConfiguration("enable_ekf_local")
+    enable_navsat_transform = LaunchConfiguration("enable_navsat_transform")
+    enable_datum_trigger = LaunchConfiguration("enable_datum_trigger")
+
     # Adapter args (pass-through)
     input_point_topic = LaunchConfiguration("input_point_topic")
     input_quality_topic = LaunchConfiguration("input_quality_topic")
@@ -75,6 +82,28 @@ def generate_launch_description():
         ),
 
         DeclareLaunchArgument(
+            "enable_ekf_local",
+            default_value=TextSubstitution(text="true"),
+            description=(
+                "Enable the local EKF (world_frame: odom, no absolute sources). "
+                "Feeds navsat_transform_node; does not publish tf."
+            ),
+        ),
+        DeclareLaunchArgument(
+            "enable_navsat_transform",
+            default_value=TextSubstitution(text="true"),
+            description="Enable navsat_transform_node (GNSS -> cartesian odometry).",
+        ),
+        DeclareLaunchArgument(
+            "enable_datum_trigger",
+            default_value=TextSubstitution(text="true"),
+            description=(
+                "Enable datum_trigger_node: calls /datum once RTK-fix + active "
+                "UWB coincide (one registration per session)."
+            ),
+        ),
+
+        DeclareLaunchArgument(
             "input_point_topic",
             default_value=TextSubstitution(text="/dwm1001_les_mode/tag/position"),
             description="Input UWB tag position topic (PointStamped).",
@@ -111,6 +140,9 @@ def generate_launch_description():
             condition=IfCondition(enable_ekf),
             launch_arguments={
                 "use_sim_time": use_sim_time,
+                "enable_ekf_local": enable_ekf_local,
+                "enable_navsat_transform": enable_navsat_transform,
+                "enable_datum_trigger": enable_datum_trigger,
             }.items(),
         ),
     ]
