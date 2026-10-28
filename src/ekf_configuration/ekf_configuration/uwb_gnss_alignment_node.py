@@ -24,7 +24,9 @@ The alignment may use float solutions (they are only accepted when accurate
 enough), but what is fused is stricter. The node gates the GNSS fed to
 navsat_transform_node (republished on gnss/gated): nothing goes through until
 the datum is registered, then only fixes taken while the Xsens reports an RTK
-fix (rtk_status == 2 on /status, received within rtk_status_timeout_s). Holding
+fix: the latest /status must say rtk_status == 2 (the first non-fix status
+closes the gate) and be at most rtk_status_timeout_s old (in case /status
+stops). Holding
 the GNSS back matters: with wait_for_datum and no datum parameter,
 navsat_transform_node starts from a datum at lat/lon 0/0 and would publish
 nonsense meanwhile.
@@ -205,6 +207,8 @@ class UwbGnssAlignmentNode(Node):
     def _on_status(self, msg):
         if msg.rtk_status == RTK_FIX:
             self._last_rtk_fix = self.get_clock().now()
+        else:
+            self._last_rtk_fix = None  # fix lost: close the gate at once
 
     def _rtk_fixed(self):
         if self._last_rtk_fix is None:
