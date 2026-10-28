@@ -32,7 +32,6 @@ def generate_launch_description():
     # Dual-EKF + navsat_transform architecture (local EKF feeds GPS conversion,
     # which feeds the global EKF alongside UWB): pass-through toggles for
     # ekf_configuration.launch.py.
-    enable_ekf_local = LaunchConfiguration("enable_ekf_local")
     enable_navsat_transform = LaunchConfiguration("enable_navsat_transform")
     enable_alignment = LaunchConfiguration("enable_alignment")
 
@@ -81,14 +80,6 @@ def generate_launch_description():
             description="Enable UWB pose adapter.",
         ),
 
-        DeclareLaunchArgument(
-            "enable_ekf_local",
-            default_value=TextSubstitution(text="true"),
-            description=(
-                "Enable the local EKF (world_frame: odom, no absolute sources). "
-                "Feeds navsat_transform_node; does not publish tf."
-            ),
-        ),
         DeclareLaunchArgument(
             "enable_navsat_transform",
             default_value=TextSubstitution(text="true"),
@@ -141,7 +132,6 @@ def generate_launch_description():
             condition=IfCondition(enable_ekf),
             launch_arguments={
                 "use_sim_time": use_sim_time,
-                "enable_ekf_local": enable_ekf_local,
                 "enable_navsat_transform": enable_navsat_transform,
                 "enable_alignment": enable_alignment,
             }.items(),

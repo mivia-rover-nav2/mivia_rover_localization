@@ -10,11 +10,9 @@ import os
 def generate_launch_description():
     pkg_dir = get_package_share_directory("ekf_configuration")
     ekf_yaml = os.path.join(pkg_dir, "config", "ekf.yaml")
-    ekf_local_yaml = os.path.join(pkg_dir, "config", "ekf_local.yaml")
     navsat_yaml = os.path.join(pkg_dir, "config", "navsat_transform.yaml")
 
     use_sim_time = LaunchConfiguration("use_sim_time")
-    enable_ekf_local = LaunchConfiguration("enable_ekf_local")
     enable_navsat_transform = LaunchConfiguration("enable_navsat_transform")
     enable_alignment = LaunchConfiguration("enable_alignment")
 
@@ -23,15 +21,6 @@ def generate_launch_description():
             "use_sim_time",
             default_value="false",
             description="Use simulation clock if true",
-        ),
-        DeclareLaunchArgument(
-            "enable_ekf_local",
-            default_value="true",
-            description=(
-                "Enable the local EKF (world_frame: odom, no absolute sources). "
-                "Feeds navsat_transform_node; does not publish tf (the diff_drive "
-                "controller already publishes odom->base_footprint)."
-            ),
         ),
         DeclareLaunchArgument(
             "enable_navsat_transform",
@@ -63,25 +52,6 @@ def generate_launch_description():
                 ekf_yaml,
                 {"use_sim_time": use_sim_time},
             ],
-        ),
-
-        # Local EKF (new): world_frame=odom, no absolute sources, publish_tf=false.
-        # Remapped so it never collides with the global instance's default topics.
-        Node(
-            package="robot_localization",
-            executable="ekf_node",
-            name="ekf_filter_node_local",
-            output="screen",
-            parameters=[
-                ekf_local_yaml,
-                {"use_sim_time": use_sim_time},
-            ],
-            remappings=[
-                ("odometry/filtered", "odometry/filtered_local"),
-                ("accel/filtered", "accel/filtered_local"),
-                ("set_pose", "set_pose_local"),
-            ],
-            condition=IfCondition(enable_ekf_local),
         ),
 
         # GNSS -> cartesian odometry, output directly in the map frame. With a
