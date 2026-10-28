@@ -16,7 +16,7 @@ def generate_launch_description():
     use_sim_time = LaunchConfiguration("use_sim_time")
     enable_ekf_local = LaunchConfiguration("enable_ekf_local")
     enable_navsat_transform = LaunchConfiguration("enable_navsat_transform")
-    enable_datum_trigger = LaunchConfiguration("enable_datum_trigger")
+    enable_alignment = LaunchConfiguration("enable_alignment")
 
     return LaunchDescription([
         DeclareLaunchArgument(
@@ -38,16 +38,18 @@ def generate_launch_description():
             default_value="true",
             description=(
                 "Enable navsat_transform_node (GNSS -> cartesian odometry). "
-                "wait_for_datum: true - stays silent until datum_trigger_node "
+                "wait_for_datum: true - stays silent until uwb_gnss_alignment_node "
                 "calls /datum."
             ),
         ),
         DeclareLaunchArgument(
-            "enable_datum_trigger",
+            "enable_alignment",
             default_value="true",
             description=(
-                "Enable datum_trigger_node: calls /datum once RTK-fix + active "
-                "UWB coincide (one registration per session)."
+                "Enable uwb_gnss_alignment_node: estimates the UWB map <-> GNSS "
+                "alignment over a stretch of trajectory, then calls /datum once "
+                "(one registration per session). Also passes only RTK-fixed GNSS to "
+                "navsat_transform_node and republishes the Xsens heading in the map frame."
             ),
         ),
 
@@ -82,11 +84,14 @@ def generate_launch_description():
             condition=IfCondition(enable_ekf_local),
         ),
 
-        # GNSS -> cartesian odometry. Fed with the LOCAL EKF's output on
-        # purpose (not the global one): the global EKF is itself corrected by
-        # GPS, so using its output here would create a feedback loop where a
-        # new GPS fix gets partly interpreted through past GPS corrections.
-        # The local EKF never sees GPS/UWB, so it's a clean reference.
+        # GNSS -> cartesian odometry, output directly in the map frame. With a
+        # manual datum (wait_for_datum: true) navsat_transform_node computes
+        # its transform from the datum alone - the datum's lat/lon is its world
+        # origin, the datum's heading its world X axis - and takes only the
+        # world frame id (and the heading for the antenna offset) from this
+        # odometry. So it is fed with the GLOBAL EKF, as in robot_localization's
+        # dual_ekf_navsat_example: no feedback loop, and /odometry/gps lands in
+        # the same frame as /uwb/pose. The GNSS input is the gated topic.
         Node(
             package="robot_localization",
             executable="navsat_transform_node",
@@ -98,22 +103,22 @@ def generate_launch_description():
             ],
             remappings=[
                 ("imu", "imu/data"),
-                ("gps/fix", "gnss"),
-                ("odometry/filtered", "odometry/filtered_local"),
+                ("gps/fix", "gnss/gated"),
+                ("odometry/filtered", "odometry/filtered"),
                 ("odometry/gps", "odometry/gps"),
             ],
             condition=IfCondition(enable_navsat_transform),
         ),
 
-        # Dynamic datum registration. No remappings needed: gnss, status,
-        # uwb/pose and odometry/filtered already match the real topic names
-        # unnamespaced (/gnss, /status, /uwb/pose, /odometry/filtered).
+        # UWB <-> GNSS alignment and datum registration. No remappings needed:
+        # gnss, uwb/pose, imu/data, gnss/gated, imu/data_map and datum already
+        # match the real topic names unnamespaced.
         Node(
             package="ekf_configuration",
-            executable="datum_trigger_node",
-            name="datum_trigger_node",
+            executable="uwb_gnss_alignment_node",
+            name="uwb_gnss_alignment_node",
             output="screen",
             parameters=[{"use_sim_time": use_sim_time}],
-            condition=IfCondition(enable_datum_trigger),
+            condition=IfCondition(enable_alignment),
         ),
     ])

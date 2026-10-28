@@ -157,7 +157,9 @@ ekf_filter_node:
     # TODO tune against real field tests.
     pose0_pose_rejection_threshold: 3.0
 
-    # 2b) GPS, converted to cartesian odometry by navsat_transform_node.
+    # 2b) GPS, converted to cartesian odometry (already in the map frame) by
+    # navsat_transform_node, once uwb_gnss_alignment_node has set the datum.
+    # Only RTK-fixed solutions arrive here (gated upstream on rtk_status).
     # Only x,y are fused - z (altitude) and orientation from this topic are
     # not trusted here (orientation is fused separately and more directly
     # from imu0/imu1 below).
@@ -195,7 +197,12 @@ ekf_filter_node:
 
     # 3b) Xsens: absolute yaw (heading). Complementary to the ZED's angular
     # velocity above, not redundant with it (absolute angle vs. angular rate).
-    imu1: /imu/data
+    # The Xsens heading is ENU (North) referenced, while this filter's map is
+    # referenced to the UWB anchors: uwb_gnss_alignment_node republishes it on
+    # /imu/data_map rotated into the map frame, and only once the alignment is
+    # done. Until then nothing arrives here and the yaw is integrated from
+    # angular rates only, as without GNSS.
+    imu1: /imu/data_map
     imu1_config: [
       false,  false,  false,
       false,  false,  true,

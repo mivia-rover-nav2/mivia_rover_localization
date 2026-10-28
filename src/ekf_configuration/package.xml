@@ -13,7 +13,10 @@
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>geographic_msgs</exec_depend>
   <exec_depend>robot_localization</exec_depend>
-  <!-- datum_trigger_node reads rtk_status from Xsens's custom status message -->
+  <!-- uwb_gnss_alignment_node: least-squares UWB <-> GNSS fit -->
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <!-- uwb_gnss_alignment_node fuses GNSS only while Xsens's status reports an RTK fix -->
   <exec_depend>xsens_mti_ros2_driver</exec_depend>
 
   <test_depend>ament_copyright</test_depend>

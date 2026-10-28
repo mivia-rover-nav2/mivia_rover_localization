@@ -3,15 +3,18 @@ navsat_transform_node:
 
     frequency: 30.0
 
-    # Dynamic datum registration: the node stays silent (publishes nothing)
-    # until something calls the /datum service (SetDatum.srv) - that will be
-    # datum_trigger_node, once RTK-fix + active UWB coincide. No static datum
-    # here on purpose.
+    # Dynamic datum registration: uwb_gnss_alignment_node calls the /datum
+    # service (SetDatum.srv) with the lat/lon of the UWB map origin and the ENU
+    # heading of the map's X axis. No static datum here on purpose: the anchors
+    # move between experiments. Note that with wait_for_datum and no "datum"
+    # parameter this node starts from a datum at lat/lon 0/0; it publishes
+    # nothing only because uwb_gnss_alignment_node holds back gnss/gated until
+    # the real datum is registered.
     wait_for_datum: true
 
-    # TODO: placeholder. Set to the real magnetic declination for the actual
-    # test location (https://www.ngdc.noaa.gov/geomag/calculators/magcalc.shtml),
-    # in radians. Left at 0 introduces a systematic heading bias otherwise.
+    # Must stay 0: navsat_transform_node adds it to the datum heading, which
+    # is already true-North referenced (estimated against GNSS positions, not
+    # a magnetometer).
     magnetic_declination_radians: 0.0
 
     yaw_offset: 0.0
@@ -20,7 +23,6 @@ navsat_transform_node:
     broadcast_utm_transform_as_parent_frame: false
     publish_filtered_gps: false
 
-    # Use the Xsens absolute orientation for heading, not the odometry's yaw
-    # (the local EKF's yaw is itself partly derived from the same IMU anyway -
-    # going straight to the IMU is the more direct, standard choice here).
+    # With a manual datum the heading comes from the datum, and the IMU is
+    # not subscribed at all.
     use_odometry_yaw: false

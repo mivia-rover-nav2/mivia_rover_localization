@@ -28,7 +28,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'datum_trigger_node = ekf_configuration.datum_trigger_node:main',
+            'uwb_gnss_alignment_node = ekf_configuration.uwb_gnss_alignment_node:main',
         ],
     },
 )

@@ -34,7 +34,7 @@ def generate_launch_description():
     # ekf_configuration.launch.py.
     enable_ekf_local = LaunchConfiguration("enable_ekf_local")
     enable_navsat_transform = LaunchConfiguration("enable_navsat_transform")
-    enable_datum_trigger = LaunchConfiguration("enable_datum_trigger")
+    enable_alignment = LaunchConfiguration("enable_alignment")
 
     # Adapter args (pass-through)
     input_point_topic = LaunchConfiguration("input_point_topic")
@@ -95,11 +95,12 @@ def generate_launch_description():
             description="Enable navsat_transform_node (GNSS -> cartesian odometry).",
         ),
         DeclareLaunchArgument(
-            "enable_datum_trigger",
+            "enable_alignment",
             default_value=TextSubstitution(text="true"),
             description=(
-                "Enable datum_trigger_node: calls /datum once RTK-fix + active "
-                "UWB coincide (one registration per session)."
+                "Enable uwb_gnss_alignment_node: estimates the UWB map <-> GNSS "
+                "alignment over a stretch of trajectory, then calls /datum once "
+                "(one registration per session)."
             ),
         ),
 
@@ -142,7 +143,7 @@ def generate_launch_description():
                 "use_sim_time": use_sim_time,
                 "enable_ekf_local": enable_ekf_local,
                 "enable_navsat_transform": enable_navsat_transform,
-                "enable_datum_trigger": enable_datum_trigger,
+                "enable_alignment": enable_alignment,
             }.items(),
         ),
     ]
