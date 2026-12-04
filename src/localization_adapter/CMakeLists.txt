@@ -19,6 +19,8 @@ find_package(dwm1001_msg REQUIRED)
 
 # (Optional) Keep only if used somewhere in the package
 find_package(tf2_msgs REQUIRED)
+find_package(tf2 REQUIRED)
+find_package(tf2_ros REQUIRED)
 
 # --------------------
 # Target: UWB pose adapter node
@@ -39,6 +41,8 @@ ament_target_dependencies(uwb_pose_adapter_node
   message_filters
   dwm1001_msg
   tf2_msgs
+  tf2
+  tf2_ros
 )
 
 # --------------------

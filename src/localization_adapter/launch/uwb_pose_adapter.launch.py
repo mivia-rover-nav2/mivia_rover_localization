@@ -87,6 +87,17 @@ def generate_launch_description() -> LaunchDescription:
             default_value="/uwb/pose",
             description="Output pose topic published by the adapter.",
         ),
+        DeclareLaunchArgument(
+            "tag_frame",
+            default_value="",
+            description="Frame of the UWB tag on the robot (e.g. uwb_link): its offset from "
+                        "base_frame is removed from the position. Empty: no correction.",
+        ),
+        DeclareLaunchArgument(
+            "min_quality",
+            default_value="-1.0",
+            description="Drop fixes below this quality (input scale). Negative: keep all.",
+        ),
     ]
 
     # --------------------
@@ -114,6 +125,8 @@ def generate_launch_description() -> LaunchDescription:
                 "quality_mapping": quality_mapping,
 
                 "pose_topic": pose_topic,
+                "tag_frame": LaunchConfiguration("tag_frame"),
+                "min_quality": LaunchConfiguration("min_quality"),
             }
         ],
     )

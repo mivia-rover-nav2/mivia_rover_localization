@@ -1,0 +1,15 @@
+# Static transform map (UWB anchor frame, the rover's global frame) -> lidar_map
+# (frame of the GLIM map used by the LiDAR localization).
+#
+# NOT CALIBRATED YET: identity placeholder. Replace it with the file written by
+# compare_uwb.py from a bag holding both the UWB tag and the LiDAR (see the lab
+# procedure): with the identity, LiDAR and UWB poses disagree and the EKF rejects
+# one of them.
+#
+# p_map = R(yaw) * p_lidar_map + (x, y, z); angles in radians.
+x: 0.0
+y: 0.0
+z: 0.0
+yaw: 0.0
+pitch: 0.0
+roll: 0.0

@@ -151,6 +151,30 @@ ekf_filter_node:
     pose0_relative: false
     pose0_queue_size: 10
 
+    # 2b) LiDAR localization (mivia_rover_localization_bringup, enable_lidar_localization):
+    # base_link pose in `lidar_map`, brought into `map` through the static map -> lidar_map
+    # transform (map_to_lidar_map.yaml). Its yaw is the only absolute heading the filter
+    # gets. No input while the LiDAR localization is off.
+    # TODO(lab bag): pose0/pose1_rejection_threshold, once the initial state no longer
+    # pins the filter to a fixed spot with near-zero covariance (it would reject all).
+    pose1: /pcl_pose
+    pose1_config: [
+      true,  true,  false,
+      false, false, true,
+      false, false, false,
+      false, false, false,
+      false, false, false
+    ]
+    pose1_differential: false
+    pose1_relative: false
+    pose1_queue_size: 5
+
+    # UWB and LiDAR poses reach the filter tens to hundreds of ms after their stamps,
+    # i.e. after the filter (100 Hz) has moved past them: without this they are dropped.
+    # The filter keeps history_length seconds of states and re-runs from the measurement.
+    smooth_lagged_data: true
+    history_length: 1.0
+
     # 3) IMU: orientation, angular velocity, linear acceleration
 
     # For usage is imu0: /sensor/imu

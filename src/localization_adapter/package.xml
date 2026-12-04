@@ -25,6 +25,8 @@
   <depend>rclcpp</depend>
   <depend>geometry_msgs</depend>
   <depend>tf2_msgs</depend>
+  <depend>tf2</depend>
+  <depend>tf2_ros</depend>
   <depend>message_filters</depend>
   <depend>dwm1001_msg</depend>
 

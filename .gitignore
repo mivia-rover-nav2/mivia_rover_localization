@@ -43,3 +43,6 @@ __pycache__/**
 
 #Cache files
 *.pyc
+# Third-party LiDAR localization, imported by vcs from mivia_rover.repos
+src/lidar_localization_ros2/
+src/ndt_omp_ros2/

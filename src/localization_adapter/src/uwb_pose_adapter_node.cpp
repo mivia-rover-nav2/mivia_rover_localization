@@ -31,6 +31,14 @@ UwbPoseAdapterNode::UwbPoseAdapterNode(const rclcpp::NodeOptions & options)
   sigma_z_scale_(2.0),
   quality_mapping_(),
   pose_topic_(),
+  tag_frame_(),
+  min_quality_(-1.0),
+  tf_buffer_(),
+  tf_listener_(),
+  have_offset_(false),
+  offset_x_(0.0),
+  offset_y_(0.0),
+  offset_z_(0.0),
   pose_pub_(),
   point_sub_(),
   quality_sub_(),
@@ -46,6 +54,12 @@ UwbPoseAdapterNode::UwbPoseAdapterNode(const rclcpp::NodeOptions & options)
   this->init_output_message_constants();
   this->init_covariance_template();
 
+  if (!tag_frame_.empty())
+  {
+    tf_buffer_ = std::make_shared<tf2_ros::Buffer>(this->get_clock());
+    tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
+  }
+
   RCLCPP_INFO(this->get_logger(), "UwbPoseAdapterNode: subscribed topics:");
   RCLCPP_INFO(this->get_logger(), "  in point:   %s", input_point_topic_.c_str());
   RCLCPP_INFO(this->get_logger(), "  in quality: %s", input_quality_topic_.c_str());
@@ -59,6 +73,12 @@ UwbPoseAdapterNode::UwbPoseAdapterNode(const rclcpp::NodeOptions & options)
   RCLCPP_INFO(this->get_logger(), "  sigma_xy_max: %.6f", sigma_xy_max_);
   RCLCPP_INFO(this->get_logger(), "  sigma_z_scale: %.6f", sigma_z_scale_);
   RCLCPP_INFO(this->get_logger(), "  quality_is_percentage: %s", (quality_is_percentage_ ? "true" : "false"));
+  RCLCPP_INFO(this->get_logger(), "  tag_frame:    %s",
+    (tag_frame_.empty() ? "(none: position used as base_frame's)" : tag_frame_.c_str()));
+  if (min_quality_ >= 0.0)
+  {
+    RCLCPP_INFO(this->get_logger(), "  min_quality:  %.3f", min_quality_);
+  }
 }
 
 void UwbPoseAdapterNode::declare_ros_parameters()
@@ -75,6 +95,8 @@ void UwbPoseAdapterNode::declare_ros_parameters()
   (void)this->declare_parameter<double>("sigma_z_scale", 2.0);
   (void)this->declare_parameter<std::string>("quality_mapping", "log");
   (void)this->declare_parameter<std::string>("pose_topic", "/uwb/pose");
+  (void)this->declare_parameter<std::string>("tag_frame", "");
+  (void)this->declare_parameter<double>("min_quality", -1.0);
 }
 
 void UwbPoseAdapterNode::read_ros_parameters()
@@ -92,6 +114,8 @@ void UwbPoseAdapterNode::read_ros_parameters()
   quality_mapping_ = this->get_parameter("quality_mapping").as_string();
 
   pose_topic_ = this->get_parameter("pose_topic").as_string();
+  tag_frame_ = this->get_parameter("tag_frame").as_string();
+  min_quality_ = this->get_parameter("min_quality").as_double();
 
   /* ---- Parameter validation / normalization ---- */
 
@@ -270,14 +294,31 @@ void UwbPoseAdapterNode::synced_callback(
     return;
   }
 
+  if ((min_quality_ >= 0.0) && (static_cast<double>(quality_msg->value) < min_quality_))
+  {
+    return;
+  }
+
   /* Stamp */
   out_msg_.header.stamp = point_msg->header.stamp;
   /* frame_id is constant (already set) */
 
   /* Position (already in global frame) */
-  out_msg_.pose.pose.position.x = static_cast<double>(point_msg->point.x);
-  out_msg_.pose.pose.position.y = static_cast<double>(point_msg->point.y);
-  out_msg_.pose.pose.position.z = static_cast<double>(point_msg->point.z);
+  double x = static_cast<double>(point_msg->point.x);
+  double y = static_cast<double>(point_msg->point.y);
+  double z = static_cast<double>(point_msg->point.z);
+  if (!tag_frame_.empty())
+  {
+    if (!this->apply_lever_arm(point_msg->header.stamp, x, y, z))
+    {
+      /* No heading yet (EKF not started): publishing the tag position as base_frame's
+       * would be off by the lever arm in an unknown direction; wait for TF. */
+      return;
+    }
+  }
+  out_msg_.pose.pose.position.x = x;
+  out_msg_.pose.pose.position.y = y;
+  out_msg_.pose.pose.position.z = z;
 
   /* Covariance (update dynamic terms) */
   {
@@ -297,6 +338,78 @@ void UwbPoseAdapterNode::synced_callback(
   }
 
   pose_pub_->publish(out_msg_);
+}
+
+void UwbPoseAdapterNode::tag_to_base(
+  const double tag_x, const double tag_y, const double tag_z,
+  const double yaw, const double off_x, const double off_y, const double off_z,
+  double & base_x, double & base_y, double & base_z) noexcept
+{
+  const double c = std::cos(yaw);
+  const double s = std::sin(yaw);
+  base_x = tag_x - ((c * off_x) - (s * off_y));
+  base_y = tag_y - ((s * off_x) + (c * off_y));
+  base_z = tag_z - off_z;
+}
+
+bool UwbPoseAdapterNode::apply_lever_arm(
+  const builtin_interfaces::msg::Time & stamp,
+  double & x, double & y, double & z)
+{
+  if (!have_offset_)
+  {
+    try
+    {
+      const geometry_msgs::msg::TransformStamped off =
+        tf_buffer_->lookupTransform(base_frame_, tag_frame_, tf2::TimePointZero);
+      offset_x_ = off.transform.translation.x;
+      offset_y_ = off.transform.translation.y;
+      offset_z_ = off.transform.translation.z;
+      have_offset_ = true;
+      RCLCPP_INFO(
+        this->get_logger(), "Tag offset %s -> %s: %.4f %.4f %.4f m",
+        base_frame_.c_str(), tag_frame_.c_str(), offset_x_, offset_y_, offset_z_);
+    }
+    catch (const tf2::TransformException & e)
+    {
+      RCLCPP_WARN_THROTTLE(
+        this->get_logger(), *this->get_clock(), 5000,
+        "No %s -> %s transform yet: %s", base_frame_.c_str(), tag_frame_.c_str(), e.what());
+      return false;
+    }
+  }
+
+  geometry_msgs::msg::TransformStamped heading;
+  try
+  {
+    /* Heading at the fix time if the buffer has it, else the latest one. */
+    if (tf_buffer_->canTransform(global_frame_, base_frame_, rclcpp::Time(stamp)))
+    {
+      heading = tf_buffer_->lookupTransform(global_frame_, base_frame_, rclcpp::Time(stamp));
+    }
+    else
+    {
+      heading = tf_buffer_->lookupTransform(global_frame_, base_frame_, tf2::TimePointZero);
+    }
+  }
+  catch (const tf2::TransformException & e)
+  {
+    RCLCPP_WARN_THROTTLE(
+      this->get_logger(), *this->get_clock(), 5000,
+      "No heading (%s -> %s) yet, UWB fix dropped: %s",
+      global_frame_.c_str(), base_frame_.c_str(), e.what());
+    return false;
+  }
+  const geometry_msgs::msg::Quaternion & q = heading.transform.rotation;
+  const double yaw = std::atan2(
+    2.0 * ((q.w * q.z) + (q.x * q.y)),
+    1.0 - (2.0 * ((q.y * q.y) + (q.z * q.z))));
+
+  const double tag_x = x;
+  const double tag_y = y;
+  const double tag_z = z;
+  tag_to_base(tag_x, tag_y, tag_z, yaw, offset_x_, offset_y_, offset_z_, x, y, z);
+  return true;
 }
 
 }  // namespace localization_adapter

@@ -7,6 +7,7 @@ Top-level bringup for Mivia Rover localization stack.
 Includes:
 - ekf_configuration (robot_localization EKF)
 - localization_adapter (UWB pose adapter)
+- lidar_localization.launch.py (LiDAR localization on a GLIM map, off by default)
 """
 
 import os
@@ -28,6 +29,8 @@ def generate_launch_description():
 
     enable_ekf = LaunchConfiguration("enable_ekf")
     enable_adapter = LaunchConfiguration("enable_adapter")
+    enable_lidar_localization = LaunchConfiguration("enable_lidar_localization")
+    lidar_map_path = LaunchConfiguration("lidar_map_path")
 
     # Adapter args (pass-through)
     input_point_topic = LaunchConfiguration("input_point_topic")
@@ -99,6 +102,27 @@ def generate_launch_description():
         ),
 
         DeclareLaunchArgument("pose_topic", default_value=TextSubstitution(text="/uwb/pose")),
+        DeclareLaunchArgument(
+            "uwb_tag_frame",
+            default_value=TextSubstitution(text=""),
+            description="UWB tag frame (e.g. uwb_link) for the adapter's lever arm correction; "
+                        "empty: off.",
+        ),
+        DeclareLaunchArgument(
+            "uwb_min_quality",
+            default_value=TextSubstitution(text="-1.0"),
+            description="Adapter drops UWB fixes below this quality; negative: off.",
+        ),
+        DeclareLaunchArgument(
+            "enable_lidar_localization",
+            default_value=TextSubstitution(text="false"),
+            description="Enable the LiDAR localization (pose source for the EKF on /pcl_pose).",
+        ),
+        DeclareLaunchArgument(
+            "lidar_map_path",
+            default_value=TextSubstitution(text="~/mivia_rover_maps/lab/map.pcd"),
+            description="GLIM map (.pcd) for the LiDAR localization.",
+        ),
     ]
 
     # --------------------
@@ -139,6 +163,25 @@ def generate_launch_description():
                 "quality_mapping": quality_mapping,
 
                 "pose_topic": pose_topic,
+                "tag_frame": LaunchConfiguration("uwb_tag_frame"),
+                "min_quality": LaunchConfiguration("uwb_min_quality"),
+            }.items(),
+        ),
+    ]
+
+    # --------------------
+    # Include LiDAR localization launch
+    # --------------------
+    lidar_launch_path = os.path.join(
+        get_package_share_directory("mivia_rover_localization_bringup"),
+        "launch", "lidar_localization.launch.py")
+    include_lidar = [
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(lidar_launch_path),
+            condition=IfCondition(enable_lidar_localization),
+            launch_arguments={
+                "use_sim_time": use_sim_time,
+                "map_path": lidar_map_path,
             }.items(),
         ),
     ]
@@ -146,5 +189,6 @@ def generate_launch_description():
     return LaunchDescription(
         declare_args +
         include_ekf +
-        include_adapter
+        include_adapter +
+        include_lidar
     )

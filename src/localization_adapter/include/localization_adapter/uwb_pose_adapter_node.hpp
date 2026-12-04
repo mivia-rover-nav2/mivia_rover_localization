@@ -9,6 +9,13 @@
  * Publishes:
  *  - geometry_msgs::msg::PoseWithCovarianceStamped: pose + covariance for fusion.
  *
+ * Optional (off by default):
+ *  - tag_frame: the tag is not at base_frame (uwb_link sits ~0.12 m ahead of
+ *    base_link). With tag_frame set, the base_frame -> tag_frame offset (TF, static)
+ *    is rotated by the current heading (TF global_frame -> base_frame) and
+ *    subtracted, so the published position is base_frame's, as the EKF expects.
+ *  - min_quality: fixes below this quality (same scale as the input) are dropped.
+ *
  * Determinism/performance:
  *  - Preallocated covariance buffer (std::array<36>) reused each callback.
  *  - Reused output message updated in-place.
@@ -32,6 +39,8 @@
 #include "message_filters/sync_policies/approximate_time.h"
 
 #include "dwm1001_msg/msg/float64_stamped.hpp"
+#include "tf2_ros/buffer.h"
+#include "tf2_ros/transform_listener.h"
 
 namespace localization_adapter
 {
@@ -98,6 +107,27 @@ private:
   void init_output_message_constants();
   void init_covariance_template();
 
+  /**
+   * @brief Move the tag position onto base_frame (lever arm), in place.
+   * @return false if the transforms are not available yet (position left as is).
+   */
+  bool apply_lever_arm(
+    const builtin_interfaces::msg::Time & stamp,
+    double & x, double & y, double & z);
+
+public:
+  /**
+   * @brief Base position from the tag position, heading and the tag offset in base_frame.
+   *
+   * p_base = p_tag - R(yaw) * offset (planar rotation; z offset subtracted as is).
+   */
+  static void tag_to_base(
+    const double tag_x, const double tag_y, const double tag_z,
+    const double yaw, const double off_x, const double off_y, const double off_z,
+    double & base_x, double & base_y, double & base_z) noexcept;
+
+private:
+
 private:
   /* -------------------- Covariance indices (6x6 row-major) -------------------- */
   static constexpr std::size_t COV_XX = 0U;
@@ -120,6 +150,16 @@ private:
   std::string quality_mapping_;   /* expected: "log" or "linear" */
 
   std::string pose_topic_;
+  std::string tag_frame_;         /* empty: no lever arm correction */
+  double min_quality_;            /* < 0: no quality gate */
+
+  /* -------------------- Lever arm (tag_frame) -------------------- */
+  std::shared_ptr<tf2_ros::Buffer> tf_buffer_;
+  std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
+  bool have_offset_;
+  double offset_x_;
+  double offset_y_;
+  double offset_z_;
 
   /* -------------------- Publisher -------------------- */
   rclcpp::Publisher<geometry_msgs::msg::PoseWithCovarianceStamped>::SharedPtr pose_pub_;

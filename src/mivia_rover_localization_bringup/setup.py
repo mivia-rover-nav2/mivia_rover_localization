@@ -13,8 +13,8 @@ setup(
         ("share/" + package_name, ["package.xml"]),
         # Install launch files into share/<pkg>/launch
         (os.path.join("share", package_name, "launch"), glob("launch/*.launch.py")),
-        # (opzionale) se aggiungi config/
-        # (os.path.join("share", package_name, "config"), glob("config/*")),
+        # LiDAR localization parameters and the static map -> lidar_map transform
+        (os.path.join("share", package_name, "config"), glob("config/*.yaml")),
     ],
     install_requires=["setuptools"],
     zip_safe=True,
@@ -26,6 +26,8 @@ setup(
         "test": ["pytest"],
     },
     entry_points={
-        "console_scripts": [],
+        "console_scripts": [
+            "initial_pose_relay = mivia_rover_localization_bringup.initial_pose_relay:main",
+        ],
     },
 )
