@@ -1,15 +1,22 @@
 # Static transform map (UWB anchor frame, the rover's global frame) -> lidar_map
 # (frame of the GLIM map used by the LiDAR localization).
 #
-# NOT CALIBRATED YET: identity placeholder. Replace it with the file written by
-# compare_uwb.py from a bag holding both the UWB tag and the LiDAR (see the lab
-# procedure): with the identity, LiDAR and UWB poses disagree and the EKF rejects
-# one of them.
+# Calibrated with compare_uwb.py on the lab bag lab_uwb_20261211_1723 (2026-12-11):
+# LiDAR localization replayed offline on the bag, 2D rigid fit of the UWB tag
+# positions to the tag positions predicted by the LiDAR (3532 of 3570 fixes kept).
+# Anchors in the DRTLS app: CA01 (0, 0), C681 (3.62, 0), 8C33 (0, 3.54),
+# 9683 (3.62, 3.54), z 1.39 m. Valid only while the anchors stay where they are and
+# keep these coordinates: if they move, recalibrate.
+#
+# UWB error against the LiDAR after the fit: median 25 cm, p95 67 cm (inside the
+# anchor rectangle 24 cm, p95 47 cm). It is mostly a bias that changes with the
+# rover heading (the tag is shadowed by the rover towards some anchors), so this
+# transform is known to about 0.2 m and 2 deg.
 #
 # p_map = R(yaw) * p_lidar_map + (x, y, z); angles in radians.
-x: 0.0
-y: 0.0
+x: 1.3558
+y: -2.1266
 z: 0.0
-yaw: 0.0
+yaw: 1.277571
 pitch: 0.0
 roll: 0.0
