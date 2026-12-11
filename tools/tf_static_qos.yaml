@@ -1,0 +1,5 @@
+/tf_static:
+  depth: 1
+  history: keep_last
+  reliability: reliable
+  durability: transient_local

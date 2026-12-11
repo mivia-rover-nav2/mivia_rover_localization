@@ -111,3 +111,9 @@ ros2 launch mivia_rover_localization_bringup mivia_rover_localization.launch.py 
 ```
 
 ---
+
+## UWB ↔ LiDAR calibration
+
+The transform between the UWB anchor frame (`map`) and the LiDAR map frame (`lidar_map`)
+must be measured again whenever the anchors move or the map changes. The tools and the
+full procedure, from placing the anchors to the YAML, are in [tools/](tools/README.md).
