@@ -14,7 +14,6 @@ coordinates or use a new map, measure it again.** This folder has the tools for 
 | `global_init.py` | PC | Finds the rover pose in the map from one scan, without an initial guess |
 | `replay_lidar_localization.sh` | PC | Replays a bag through the rover's LiDAR localization and records `/pcl_pose` |
 | `compare_uwb.py` | PC | Fits the UWB track to the LiDAR one, writes the YAML and reports the UWB error |
-| `trilaterate_uwb.py` | PC | Recomputes the tag position from the raw ranges with other anchor coordinates (diagnostics) |
 
 ## Overview
 
@@ -146,6 +145,25 @@ From the lab, 2026-12-11 (4 anchors in a 3.6 × 3.5 m rectangle, tag on the sens
 - **Consequence:** the calibration is known to about 0.2 m and 2°. In the EKF, give
   the UWB a standard deviation of about 0.3 m, not its 2 cm of noise.
 
+## Using it in another place
+
+The tools take the map and the bag as arguments and read the anchor coordinates from
+the bag. Nothing in them is tied to the lab, but three things were tuned there:
+
+- **Height band of `global_init.py`** (1.0–2.5 m above `base_link`). It expects walls
+  or tall cupboards around the rover at the start of the bag. Outdoors, or in an open
+  hall, pick a band with structure in it (`--zmin/--zmax`) and check `global_init.png`.
+- **Size of the map for `global_init.py`.** It tries every pose on a 0.2 m grid of the
+  whole map: about 15 s on a laptop for the lab map (25 × 10 m), and the time grows
+  with the area. A map 10 times larger takes minutes.
+- **NDT parameters of the localization** (`ndt_resolution: 0.5` in the bringup's
+  `lidar_localization.yaml`) suit a small room. In a large open place a coarser
+  resolution (1.0) may hold better. Check the fitness in the report.
+
+The rover-specific values (LiDAR height `--lidar-z`, `base_link` height in GLIM maps
+`--base-z`, tag lever arm `--lever` of `compare_uwb.py`) come from the URDF. They change
+only if the sensors are moved.
+
 ## Troubleshooting
 
 - **The fit leaves residuals of 1 m or more and a large UWB delay:** the anchor layout
@@ -156,9 +174,3 @@ From the lab, 2026-12-11 (4 anchors in a 3.6 × 3.5 m rectangle, tag on the sens
 - **Bag left without `metadata.yaml` after a power cut:** run
   `ros2 bag reindex <bag_dir>` (Humble: no storage argument). If that crashes, the
   last `.db3` file is truncated. With `-d 60` the earlier files are intact.
-- **Testing other anchor coordinates without re-recording:**
-  ```bash
-  tools/trilaterate_uwb.py --uwb-bag <bag> --loc-bag <out_dir>/lidar/result \
-    --anchor CA01 0 0 1.39 --anchor C681 3.62 0 1.39 ...
-  ```
-  This needs the raw `range` topics in the bag.
